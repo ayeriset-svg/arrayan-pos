@@ -1,0 +1,269 @@
+@extends('layouts.master')
+
+@section('title', 'Penjualan')
+
+@section('content')
+<!--Content right-->
+<div class="col-sm-9 col-xs-12 content pt-3 pl-0">
+    <h5 class="mb-0" ><strong>Penjualan</strong></h5>
+    <span class="text-secondary">Transaksi <i class="fa fa-angle-right"></i> Penjualan</span>
+    
+    <div class="row mt-3">
+        <div class="col-sm-12">
+            <!--Datatable-->
+            <div class="mt-1 mb-3 p-3 button-container bg-white border shadow-sm">
+                <div class="container">
+                    <form action="{{ route('transactions.store') }}" method="POST">
+                        @csrf
+                        <div class="container">
+
+                            <div class="row mb-2">
+                                <div class="col">
+                                    <form class="d-flex" id="barcode-form">
+                                        <input type="text" class="form-control" id="barcode-input" placeholder="Scan Barcode / Masukkan Kode Produk" autocomplete="off">
+                                    </form>
+                                </div>
+                            </div>
+                        
+                            <div class="user-cart">
+                                <div class="card">
+                                    <table class="table table-hover table-bordered table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th class="text-center">Nama Produk</th>
+                                                <th class="text-center">Quantity</th>
+                                                <th class="text-center">Harga Satuan</th>
+                                                <th class="text-center">Aksi</th> 
+                                            </tr>
+                                        </thead>
+                                        <tbody id="cart-products"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <!-- Customer and payment details -->
+                            <div class="row mt-2">
+                                <div class="col">Nama:</div>
+                                <div class="col text-right">
+                                    <input type="text" name="nama_customer" value="Pelanggan Umum" class="form-control nama_customer" required>
+                                </div>
+                            </div>
+                    
+                            <div class="row mt-2">
+                                <div class="col">Metode Bayar:</div>
+                                <div class="col text-right">
+                                    <select name="metode_bayar" class="form-control metode_bayar">
+                                        <option value="Tunai">Tunai</option>
+                                        <option value="QRIS">QRIS</option>
+                                        <option value="Transfer">Transfer</option>
+                                    </select>
+                                </div>
+                            </div>
+                    
+                            <div class="row mt-2">
+                                <div class="col">Total:</div>
+                                <div class="col text-right">
+                                    <input type="number" name="total" id="total" value="0" readonly class="form-control total">
+                                </div>
+                            </div>
+                    
+                            <div class="row mt-2">
+                                <div class="col">Diterima:</div>
+                                <div class="col text-right">
+                                    <div class="input-group">
+                                        <input type="number" name="accept" id="accept" class="form-control received" oninput="calculateReturn()" required>
+                                        <button type="button" class="btn btn-secondary" title="Hitung Pembayaran" onclick="fillAcceptedWithTotal()">
+                                            <i class="fas fa-refresh"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                                                      
+                            <div class="row my-2">
+                                <div class="col">Kembali:</div>
+                                <div class="col text-right"> 
+                                    <input type="number" name="return" id="return" value="0" readonly class="form-control return">
+                                </div>
+                            </div>
+                    
+                            <!-- Hidden inputs for cart products -->
+                            <div id="cart-products-hidden"></div> <!-- Tempatkan ini di sini -->
+                    
+                            <!-- Action buttons -->
+                            <div class="row">
+                                <div class="col">
+                                    <button type="button" class="btn btn-danger btn-block" id="cancel-cart">Cancel</button>
+                                </div>
+                                <div class="col">
+                                    <button type="submit" class="btn btn-primary btn-block">Submit</button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>                   
+                    
+                    
+                </div>
+                                            
+                
+            </div>
+            <!--/Datatable-->
+
+        </div>
+    </div>
+
+    <script>
+        // Event listener untuk tombol cancel-cart
+        document.getElementById('cancel-cart').addEventListener('click', function() {
+            // Refresh halaman saat tombol diklik
+            location.reload();
+        });
+    </script>
+    
+    <script>
+        // Listen for the barcode input
+        document.getElementById('barcode-input').addEventListener('input', function() {
+            var barcode = this.value.trim();
+    
+            if (barcode.length > 0) {
+                // Send AJAX request to fetch product by barcode
+                fetchProductByBarcode(barcode);
+            }
+        });
+    
+        // Function to fetch product by barcode
+        function fetchProductByBarcode(barcode) {
+            fetch('/fetch-product-by-barcode/' + barcode)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Add product to cart or update quantity if already exists
+                        addToCart(data.product);
+                        // Clear the barcode input field after adding to the cart
+                        document.getElementById('barcode-input').value = '';
+                    } else {
+                        alert('Product not found!');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                });
+        }
+    
+        // Function to update the cart table
+        function addToCart(product) {
+            var existingRow = document.querySelector(`#cart-products tr[data-product-id="${product.id}"]`);
+            
+            if (existingRow) {
+                // If product already exists, update the quantity
+                var quantityInput = existingRow.querySelector('.quantity');
+                var newQuantity = parseInt(quantityInput.value) + 1;
+                quantityInput.value = newQuantity;
+                updateCart(); // Recalculate the total after changing quantity
+            } else {
+                // Create a new row for the product
+                var row = document.createElement('tr');
+                row.setAttribute('data-product-id', product.id);  // Set custom attribute to identify product row
+    
+                row.innerHTML = `
+                    <td class="text-center">${product.nama_produk}</td>
+                    <td class="text-center">
+                        <div class="quantity-container d-flex align-items-center">
+                            <button type="button" class="btn btn-sm btn-danger" onclick="updateQuantity(${product.id}, -1)">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <input type="number" name="products[${product.id}][quantity]" value="1" min="1" class="form-control quantity" onchange="updateCart()">
+                            <button type="button" class="btn btn-sm btn-success" onclick="updateQuantity(${product.id}, 1)">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </td>
+
+                    <td class="text-center">${product.harga_produk}</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="removeProduct(this)">Remove</button>
+                    </td>
+                `;
+    
+                document.getElementById('cart-products').appendChild(row);
+    
+                // Add hidden input for the product ID
+                var hiddenInput = document.createElement('input');
+                hiddenInput.type = 'hidden';
+                hiddenInput.name = 'products[' + product.id + '][id]';
+                hiddenInput.value = product.id;
+                document.getElementById('cart-products-hidden').appendChild(hiddenInput);
+    
+                // Update total calculation
+                updateCart();
+            }
+        }
+    
+        // Function to update the cart total price and the cart
+        function updateCart() {
+            var total = 0;
+    
+            // Iterate over all rows to calculate the total price
+            var rows = document.querySelectorAll('#cart-products tr');
+            rows.forEach(row => {
+                var quantity = row.querySelector('.quantity').value;
+                var price = row.querySelectorAll('td')[2].textContent;
+                total += price * quantity;
+            });
+    
+            // Update total input
+            document.getElementById('total').value = total;
+    
+            // Recalculate the return amount
+            calculateReturn();
+        }
+    
+        function calculateReturn() {
+            var total = parseFloat(document.getElementById('total').value) || 0;
+            var accepted = parseFloat(document.getElementById('accept').value) || 0;
+            var returnAmount = accepted - total;
+            
+            // Jika 'receive' belum dimasukkan, tampilkan nilai return meskipun negatif
+            var formattedReturn = returnAmount.toFixed(2);
+
+            // Menghapus dua nol di belakang koma jika hasilnya bulat
+            if (formattedReturn.endsWith('.00')) {
+                formattedReturn = formattedReturn.slice(0, -3); // Menghapus ".00"
+            }
+
+            document.getElementById('return').value = formattedReturn;
+        }
+
+    
+        // Function to update the quantity
+        function updateQuantity(productId, change) {
+            var row = document.querySelector(`#cart-products tr[data-product-id="${productId}"]`);
+            var quantityInput = row.querySelector('.quantity');
+            var newQuantity = parseInt(quantityInput.value) + change;
+    
+            if (newQuantity >= 1) {
+                quantityInput.value = newQuantity;
+                updateCart();
+            }
+        }
+    
+        // Function to remove a product from the cart
+        function removeProduct(button) {
+            var row = button.closest('tr');
+            row.remove();
+    
+            // Update the total after removing the product
+            updateCart();
+        }
+
+        function fillAcceptedWithTotal() {
+            var total = parseFloat(document.getElementById('total').value) || 0;
+            document.getElementById('accept').value = total;
+            
+            // Memanggil kembali perhitungan kembali
+            calculateReturn();
+        }
+
+    </script>
+    
+    
+@endsection
