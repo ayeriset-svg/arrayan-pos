@@ -17,6 +17,7 @@ class CreateUsersTable extends Migration
             $table->id();
             $table->string('name');
             $table->text('foto')->nullable();
+            $table->tinyInteger('level')->default(2); // 1 = admin, 2 = user (dipakai UserController / User::scopeIsNotAdmin)
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');

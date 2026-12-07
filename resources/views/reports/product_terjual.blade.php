@@ -71,7 +71,7 @@
                                         <tr>
                                             <th>Nama Produk</th>
                                             <th>Terjual</th>
-                                            <th>Total Penjualan</th>
+                                            <th class="text-right" style="text-align: right;">Total Penjualan</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -79,14 +79,18 @@
                                             <tr>
                                                 <td>{{ $report['product']->nama_produk }}</td>
                                                 <td>{{ $report['total_sales'] }}</td>
-                                                <td>{{ rupiah($report['total_revenue']) }}</td>
+                                                <td class="text-right" style="text-align: right;">{{ rupiah($report['total_revenue']) }}</td>
                                             </tr>
                                         @endforeach
 
                                         @if ($salesReports)
                                             <tr>
                                                 <td colspan="2" class="text-left"><strong>Grand Total</strong></td>
-                                                <td><strong>Rp. {{ number_format($grandTotalRevenue, 2) }}</strong></td>
+                                                <td class="text-right" style="text-align: right;"><strong>{{ rupiah($grandTotalRevenue) }}</strong></td>
+                                            </tr>
+                                        @else
+                                            <tr>
+                                                <td colspan="3" class="text-center">Tidak ada produk terjual pada periode ini.</td>
                                             </tr>
                                         @endif
                                     </tbody>                                  

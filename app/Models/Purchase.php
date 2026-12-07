@@ -30,5 +30,52 @@ class Purchase extends Model
     {
         return $this->hasManyThrough(Product::class, PurchaseDetail::class, 'purchase_id', 'kode', 'id', 'kode');
     }
+
+    /**
+     * Akun uang untuk sebuah metode bayar (dipakai pembelian & penjualan):
+     * Tunai -> Kas, non-tunai (Transfer, QRIS) -> Bank.
+     */
+    public static function akunPembayaran($metodeBayar)
+    {
+        return strcasecmp(trim((string) $metodeBayar), 'Tunai') === 0
+            ? config('akun.kas')
+            : config('akun.bank');
+    }
+
+    /**
+     * Catat (atau tulis ulang) jurnal untuk satu pembelian:
+     *   D Persediaan       nominal = total pembelian
+     *   K Kas / Bank       nominal = total pembelian
+     * Jurnal lama milik pembelian ini dihapus dulu, jadi aman dipanggil saat simpan maupun edit.
+     */
+    public static function catatJurnal(Purchase $purchase)
+    {
+        DB::table('jurnal')
+            ->where('id_transaksi', $purchase->purchase_id)
+            ->where('transaksi', 'pembelian')
+            ->delete();
+
+        $nominal = (float) $purchase->total_price;
+        if ($nominal <= 0) {
+            return;
+        }
+
+        $tgl = \Carbon\Carbon::parse($purchase->tgl_beli)->format('Y-m-d');
+        $now = now();
+
+        foreach ([[config('akun.persediaan'), 'd'], [self::akunPembayaran($purchase->metode_bayar), 'c']] as [$akun, $posisi]) {
+            DB::table('jurnal')->insert([
+                'id_transaksi' => $purchase->purchase_id,
+                'kode_akun' => $akun,
+                'tgl_jurnal' => $tgl,
+                'posisi_d_c' => $posisi,
+                'nominal' => $nominal,
+                'kelompok' => 1,
+                'transaksi' => 'pembelian',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+    }
 }
 

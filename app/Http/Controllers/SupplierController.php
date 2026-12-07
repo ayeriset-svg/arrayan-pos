@@ -33,14 +33,8 @@ class SupplierController extends Controller
      */
     public function create()
     {
-       // berikan kode supplier secara otomatis
-        // 1. query dulu ke db, select max untuk mengetahui posisi terakhir 
-        
-        return view('supplier/create',
-                    [
-                        'kode_supplier' => Supplier::getKodeSupplier()
-                    ]
-                  );
+        // kode supplier tidak ditampilkan di form; dibuat otomatis saat store()
+        return view('supplier/create');
         // return view('supplier/view');
     }
     
@@ -55,15 +49,17 @@ class SupplierController extends Controller
     {
         //digunakan untuk validasi kemudian kalau ok tidak ada masalah baru disimpan ke db
         $validated = $request->validate([
-            'kode_supplier' => 'required',
             'nama_supplier' => 'required',
             'nama_perusahaan' => 'required',
             'alamat' => 'required',
             'cp' => 'required',
         ]);
 
+        // kode supplier dibuat otomatis di server (format SP-n)
+        $validated['kode_supplier'] = Supplier::getKodeSupplier();
+
         // masukkan ke db
-        Supplier::create($request->all());
+        Supplier::create($validated);
         
         $notification = array(
             'message' => 'Data supplier berhasil ditambah!',
@@ -133,6 +129,16 @@ class SupplierController extends Controller
     {
         //hapus dari database
         $supplier = Supplier::findOrFail($id);
+
+        // Supplier yang punya pembelian/retur tidak boleh dihapus (daftar pembelian jadi error)
+        if (\App\Models\Purchase::where('supplier_id', $supplier->id)->exists()
+            || \App\Models\PurchaseRetur::where('supplier_id', $supplier->id)->exists()) {
+            return redirect()->route('supplier.index')->with([
+                'message' => 'Supplier ini sudah punya data pembelian, tidak bisa dihapus.',
+                'alert-type' => 'error'
+            ]);
+        }
+
         $supplier->delete();
 
         $notification = array(

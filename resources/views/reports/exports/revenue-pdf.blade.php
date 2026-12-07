@@ -76,7 +76,7 @@
                     <th>No</th>
                     <th>Date</th>
                     <th>Total Transaksi</th> <!-- Menambahkan kolom Total Transaksi -->
-                    <th>Total Penjualan</th> <!-- Kolom Total Penjualan -->
+                    <th class="text-right" style="text-align: right;">Total Penjualan</th> <!-- Kolom Total Penjualan -->
                 </tr>
             </thead>
             <tbody>
@@ -85,7 +85,7 @@
                         <td>{{ $loop->iteration }}</td>
                         <td>{{ $report['date'] }}</td>
                         <td>{{ $report['transaction_count'] }} transaksi</td> <!-- Menampilkan jumlah transaksi -->
-                        <td class="left-align">Rp. {{ number_format($report['revenue'], 2, ',', '.') }}</td> <!-- Total Penjualan -->
+                        <td class="text-right" style="text-align: right;">{{ rupiah($report['revenue']) }}</td> <!-- Total Penjualan -->
                     </tr>
                 @empty
                     <tr>
@@ -96,7 +96,7 @@
                 @if ($reports)
                     <tr class="total-row">
                         <td colspan="3" style="text-align: left;"><strong>Total Penjualan</strong></td>
-                        <td class="left-align"><strong>Rp. {{ number_format($total_revenue, 2, ',', '.') }}</strong></td>
+                        <td class="text-right" style="text-align: right;"><strong>{{ rupiah($total_revenue) }}</strong></td>
                     </tr>
                 @endif
             </tbody>

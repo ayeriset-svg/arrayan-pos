@@ -1,7 +1,8 @@
 <?php
  
+// Format rupiah Indonesia tanpa desimal: 20000.00 -> "Rp 20.000"
 function rupiah($nominal) {
-    return "Rp. ".number_format($nominal);
+    return "Rp ".number_format((float) $nominal, 0, ',', '.');
 }
 
 function tanggal_indonesia($tgl, $tampil_hari = true)

@@ -15,12 +15,12 @@ class CreateJurnalsTable extends Migration
     {
         Schema::create('jurnal', function (Blueprint $table) {
             $table->increments('id');
-            $table->integer('id_transaksi');
-            $table->integer('id_perusahaan');
+            $table->string('id_transaksi', 50); // berisi kode dokumen: J-n, B-n, RB-n
+            $table->integer('id_perusahaan')->nullable();
             $table->string('kode_akun');
             $table->dateTime('tgl_jurnal');
             $table->string('posisi_d_c');
-            $table->integer('nominal');
+            $table->decimal('nominal', 15, 2);
             $table->string('kelompok');
             $table->string('transaksi');
             $table->timestamps();

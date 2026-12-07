@@ -15,8 +15,8 @@ class CreateDetailProductsTable extends Migration
     {
         Schema::create('detail_product', function (Blueprint $table) {
             $table->increments('id');
-            $table->string('kode'); // Kode produk
-            $table->string('no_produk');
+            $table->unsignedInteger('id_produk'); // relasi ke product.id (Product::detailProduct)
+            $table->integer('no_produk'); // nomor batch, diurutkan & di-increment secara numerik
             $table->integer('stok');
             $table->date('tgl_expired');
             $table->timestamps();

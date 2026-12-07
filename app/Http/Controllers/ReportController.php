@@ -15,230 +15,175 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class ReportController extends Controller
 {
+    /**
+     * Periode laporan dari ?start=&end= (format Y-m-d).
+     * - hanya salah satu diisi / end < start -> null (redirect ke halaman tanpa filter)
+     * - keduanya kosong -> bulan berjalan
+     */
+    private function resolvePeriod(Request $request)
+    {
+        $startDate = $request->input('start');
+        $endDate = $request->input('end');
+
+        if (($startDate && !$endDate) || (!$startDate && $endDate)) {
+            return null;
+        }
+
+        if ($startDate && $endDate) {
+            if (strtotime($endDate) < strtotime($startDate)) {
+                return null;
+            }
+            return [$startDate, $endDate];
+        }
+
+        return [date('Y-m-01'), date('Y-m-t')];
+    }
+
     public function revenue(Request $request)
-	{
-		$startDate = $request->input('start');
-		$endDate = $request->input('end');
+    {
+        $period = $this->resolvePeriod($request);
+        if (!$period) {
+            return redirect('reports/revenue');
+        }
+        [$startDate, $endDate] = $period;
 
-		// Memastikan bahwa jika start date atau end date kosong, kita redirect tanpa filter
-		if ($startDate && !$endDate) {
-			return redirect('reports/revenue');
-		}
+        // Hanya tanggal yang ada transaksi penjualannya (1 query, dikelompokkan per tanggal)
+        $rows = Transaction::selectRaw('DATE(created_at) AS tgl, COUNT(*) AS jumlah, SUM(total_price) AS total')
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->groupBy('tgl')
+            ->orderBy('tgl')
+            ->get();
 
-		if (!$startDate && $endDate) {
-			return redirect('reports/revenue');
-		}
+        $reports = [];
+        $total_revenue = 0;
+        foreach ($rows as $row) {
+            $total_revenue += $row->total;
+            $reports[] = [
+                'date' => $row->tgl,
+                'revenue' => (float) $row->total,
+                'transaction_count' => (int) $row->jumlah,
+            ];
+        }
 
-		// Menghapus batasan rentang tanggal yang hanya sebulan
-		if ($startDate && $endDate) {
-			if (strtotime($endDate) < strtotime($startDate)) {
-				return redirect('reports/revenue');
-			}
-		} else {
-			$currentDate = date('Y-m-d');
-			$startDate = date('Y-m-01', strtotime($currentDate));
-			$endDate = date('Y-m-t', strtotime($currentDate));
-		}
+        if ($exportAs = $request->input('export')) {
+            if (!in_array($exportAs, ['xlsx', 'pdf'])) {
+                return redirect()->route('reports.revenue');
+            }
 
-		$reports = [];
-		$total_revenue = 0;
+            $fileName = 'laporan-penjualan_' . $startDate . '_' . $endDate . '.' . $exportAs;
 
-		// Loop untuk mengakses data transaksi per hari dalam rentang tanggal yang diberikan
-		while (strtotime($startDate) <= strtotime($endDate)) {
-			$date = $startDate;
-			$startDate = date('Y-m-d', strtotime("+1 day", strtotime($startDate)));
+            if ($exportAs == 'xlsx') {
+                try {
+                    return Excel::download(new RevenueExport($reports, $total_revenue), $fileName);
+                } catch (\Exception $e) {
+                    \Log::error('Error exporting to Excel: ' . $e->getMessage());
+                    return redirect()->route('reports.revenue')->with('error', 'Terjadi kesalahan saat mengekspor Excel.');
+                }
+            }
 
-			// Mendapatkan total revenue (penjualan) untuk tanggal ini
-			$revenue = Transaction::where('created_at', 'LIKE', "%$date%")->sum('total_price'); 
+            $pdf = PDF::loadView('reports.exports.revenue-pdf', compact('reports', 'total_revenue', 'startDate', 'endDate'));
+            return $pdf->download($fileName);
+        }
 
-			// Mendapatkan jumlah transaksi yang terjadi pada tanggal ini
-			$transaction_count = Transaction::where('created_at', 'LIKE', "%$date%")->count();
+        return view('reports.revenue', compact('reports', 'total_revenue', 'startDate', 'endDate'));
+    }
 
-			$total_revenue += $revenue;
+    public function purchase(Request $request)
+    {
+        $period = $this->resolvePeriod($request);
+        if (!$period) {
+            return redirect('reports/purchase');
+        }
+        [$startDate, $endDate] = $period;
 
-			$row = [];
-			$row['date'] = $date;
-			$row['revenue'] = $revenue;
-			$row['transaction_count'] = $transaction_count; // Menambahkan jumlah transaksi per tanggal
-			$reports[] = $row;
-		}
+        // Hanya tanggal yang ada pembeliannya
+        $purchases = Purchase::whereDate('tgl_beli', '>=', $startDate)
+            ->whereDate('tgl_beli', '<=', $endDate)
+            ->orderBy('tgl_beli')
+            ->orderBy('id')
+            ->get();
 
-		// Menangani ekspor PDF atau Excel
-		if ($exportAs = $request->input('export')) {
-			if (!in_array($exportAs, ['xlsx', 'pdf'])) {
-				return redirect()->route('reports.revenue');
-			}
+        $reports = [];
+        $total_purchase = 0;
+        foreach ($purchases as $purchase) {
+            $total_purchase += $purchase->total_price;
+            $reports[] = [
+                'date' => $purchase->tgl_beli,
+                'purchase_id' => $purchase->purchase_id,
+                'keterangan' => $purchase->keterangan,
+                'purchase' => $purchase->total_price,
+            ];
+        }
 
-			if ($exportAs == 'xlsx') {
-				\Log::info('Excel export initiated');
-				$fileName = 'laporan-penjualan_'. $startDate .'_'. $endDate .'.xlsx';
-				try {
-					return Excel::download(new RevenueExport($reports, $total_revenue), $fileName);
-				} catch (\Exception $e) {
-					\Log::error('Error exporting to Excel: ' . $e->getMessage());
-					return redirect()->route('reports.revenue')->with('error', 'Terjadi kesalahan saat mengekspor Excel.');
-				}
-			}
+        if ($exportAs = $request->input('export')) {
+            if (!in_array($exportAs, ['xlsx', 'pdf'])) {
+                return redirect()->route('reports.purchase');
+            }
 
-			if ($exportAs == 'pdf') {
-				$startDate = $request->input('start');
-				$fileName = 'laporan-penjualan_'. $startDate .'_'. $endDate .'.pdf';
-				$pdf = PDF::loadView('reports.exports.revenue-pdf', compact('reports','total_revenue','startDate','endDate'));
-				return $pdf->download($fileName);
-			}
-		}
+            $fileName = 'laporan-pembelian_' . $startDate . '_' . $endDate . '.' . $exportAs;
 
-		return view('reports.revenue', compact('reports', 'total_revenue', 'startDate', 'endDate'));
-	}
+            if ($exportAs == 'xlsx') {
+                try {
+                    return Excel::download(new PurchaseExport($reports, $total_purchase), $fileName);
+                } catch (\Exception $e) {
+                    return redirect()->route('reports.purchase')->with('error', 'Error exporting to Excel.');
+                }
+            }
 
-	public function purchase(Request $request)
-	{
-		$startDate = $request->input('start');
-		$endDate = $request->input('end');
+            $pdf = PDF::loadView('reports.exports.purchase-pdf', compact('reports', 'total_purchase', 'startDate', 'endDate'));
+            return $pdf->download($fileName);
+        }
 
-		// Redirect if one of the dates is missing
-		if ($startDate && !$endDate || !$startDate && $endDate) {
-			return redirect('reports/purchase');
-		}
+        return view('reports.purchase', compact('reports', 'total_purchase', 'startDate', 'endDate'));
+    }
 
-		// Validate if the end date is not before the start date
-		if ($startDate && $endDate && strtotime($endDate) < strtotime($startDate)) {
-			return redirect('reports/purchase');
-		}
+    public function purchase_retur(Request $request)
+    {
+        $period = $this->resolvePeriod($request);
+        if (!$period) {
+            return redirect('reports/purchase_retur');
+        }
+        [$startDate, $endDate] = $period;
 
-		// Default date range if not provided
-		if (!$startDate && !$endDate) {
-			$currentDate = date('Y-m-d');
-			$startDate = date('Y-m-01', strtotime($currentDate)); // Start of current month
-			$endDate = date('Y-m-t', strtotime($currentDate)); // End of current month
-		}
+        // Hanya tanggal yang ada retur pembeliannya
+        $returs = PurchaseRetur::whereDate('tgl_retur', '>=', $startDate)
+            ->whereDate('tgl_retur', '<=', $endDate)
+            ->orderBy('tgl_retur')
+            ->orderBy('id')
+            ->get();
 
-		// Initialize variables
-		$reports = [];
-		$total_purchase = 0;
+        $reports = [];
+        $total_purchase_retur = 0;
+        foreach ($returs as $purchaseRetur) {
+            $total_purchase_retur += $purchaseRetur->total_price;
+            $reports[] = [
+                'date' => $purchaseRetur->tgl_retur,
+                'purchase_retur_id' => $purchaseRetur->purchase_retur_id,
+                'keterangan' => $purchaseRetur->keterangan,
+                'purchase_retur' => $purchaseRetur->total_price,
+            ];
+        }
 
-		// Loop through each day within the date range
-		while (strtotime($startDate) <= strtotime($endDate)) {
-			$date = $startDate;
-			$startDate = date('Y-m-d', strtotime("+1 day", strtotime($startDate)));
+        if ($exportAs = $request->input('export')) {
+            if (!in_array($exportAs, ['xlsx', 'pdf'])) {
+                return redirect()->route('reports.purchase_retur');
+            }
 
-			// Get the total purchase for the current day
-			$purchases = Purchase::whereDate('tgl_beli', $date)->get();
+            $fileName = 'laporan-retur-pembelian_' . $startDate . '_' . $endDate . '.' . $exportAs;
 
-			// Only include the report if there are purchases on that day
-			if ($purchases->count() > 0) {
-				foreach ($purchases as $purchase) {
-					$total_purchase += $purchase->total_price;
+            if ($exportAs == 'xlsx') {
+                try {
+                    return Excel::download(new PurchaseReturExport($reports, $total_purchase_retur), $fileName);
+                } catch (\Exception $e) {
+                    return redirect()->route('reports.purchase_retur')->with('error', 'Error exporting to Excel.');
+                }
+            }
 
-					$row = [];
-					$row['date'] = $purchase->tgl_beli;
-					$row['purchase_id'] = $purchase->purchase_id;
-					$row['keterangan'] = $purchase->keterangan;
-					$row['purchase'] = $purchase->total_price;
+            $pdf = PDF::loadView('reports.exports.purchase_retur-pdf', compact('reports', 'total_purchase_retur', 'startDate', 'endDate'));
+            return $pdf->download($fileName);
+        }
 
-					$reports[] = $row; // Add the row to the report
-				}
-			}
-		}
-
-		// Handle export (Excel or PDF)
-		if ($exportAs = $request->input('export')) {
-			if (!in_array($exportAs, ['xlsx', 'pdf'])) {
-				return redirect()->route('reports.purchase');
-			}
-
-			if ($exportAs == 'xlsx') {
-				$fileName = 'laporan-pembelian_' . $startDate . '_' . $endDate . '.xlsx';
-				try {
-					return Excel::download(new PurchaseExport($reports, $total_purchase), $fileName);
-				} catch (\Exception $e) {
-					return redirect()->route('reports.purchase')->with('error', 'Error exporting to Excel.');
-				}
-			}
-
-			if ($exportAs == 'pdf') {
-				$pdf = PDF::loadView('reports.exports.purchase-pdf', compact('reports', 'total_purchase', 'startDate', 'endDate'));
-				$fileName = 'laporan-pembelian_' . $startDate . '_' . $endDate . '.pdf';
-				return $pdf->download($fileName);
-			}
-		}
-
-		return view('reports.purchase', compact('reports', 'total_purchase', 'startDate', 'endDate'));
-	}
-
-	public function purchase_retur(Request $request)
-	{
-		$startDate = $request->input('start');
-		$endDate = $request->input('end');
-	
-		// Redirect if one of the dates is missing
-		if ($startDate && !$endDate || !$startDate && $endDate) {
-			return redirect('reports/purchase_retur');
-		}
-	
-		// Validate if the end date is not before the start date
-		if ($startDate && $endDate && strtotime($endDate) < strtotime($startDate)) {
-			return redirect('reports/purchase_retur');
-		}
-	
-		// Default date range if not provided
-		if (!$startDate && !$endDate) {
-			$currentDate = date('Y-m-d');
-			$startDate = date('Y-m-01', strtotime($currentDate)); // Start of current month
-			$endDate = date('Y-m-t', strtotime($currentDate)); // End of current month
-		}
-	
-		// Initialize variables
-		$reports = [];
-		$total_purchase_retur = 0;
-	
-		// Loop through each day within the date range
-		while (strtotime($startDate) <= strtotime($endDate)) {
-			$date = $startDate;
-			$startDate = date('Y-m-d', strtotime("+1 day", strtotime($startDate)));
-	
-			// Get the total purchase retur for the current day
-			$purchasesRetur = PurchaseRetur::whereDate('tgl_retur', $date)->get();
-	
-			// Only include the report if there are purchases on that day
-			if ($purchasesRetur->count() > 0) {
-				foreach ($purchasesRetur as $purchaseRetur) {
-					$total_purchase_retur += $purchaseRetur->total_price;
-	
-					$row = [];
-					$row['date'] = $purchaseRetur->tgl_retur;
-					$row['purchase_retur_id'] = $purchaseRetur->purchase_retur_id;
-					$row['keterangan'] = $purchaseRetur->keterangan;
-					$row['purchase_retur'] = $purchaseRetur->total_price;
-	
-					$reports[] = $row; // Add the row to the report
-				}
-			}
-		}
-	
-		// Handle export (Excel or PDF)
-		if ($exportAs = $request->input('export')) {
-			if (!in_array($exportAs, ['xlsx', 'pdf'])) {
-				return redirect()->route('reports.purchase_retur');
-			}
-	
-			if ($exportAs == 'xlsx') {
-				$fileName = 'laporan-retur-pembelian_' . $startDate . '_' . $endDate . '.xlsx';
-				try {
-					return Excel::download(new PurchaseReturExport($reports, $total_purchase_retur), $fileName);
-				} catch (\Exception $e) {
-					return redirect()->route('reports.purchase_retur')->with('error', 'Error exporting to Excel.');
-				}
-			}
-	
-			if ($exportAs == 'pdf') {
-				$pdf = PDF::loadView('reports.exports.purchase_retur-pdf', compact('reports', 'total_purchase_retur', 'startDate', 'endDate'));
-				$fileName = 'laporan-retur-pembelian_' . $startDate . '_' . $endDate . '.pdf';
-				return $pdf->download($fileName);
-			}
-		}
-	
-		return view('reports.purchase_retur', compact('reports', 'total_purchase_retur', 'startDate', 'endDate'));
-	}	
-
+        return view('reports.purchase_retur', compact('reports', 'total_purchase_retur', 'startDate', 'endDate'));
+    }
 }

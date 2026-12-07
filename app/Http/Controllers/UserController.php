@@ -126,7 +126,10 @@ class UserController extends Controller
     public function updateProfil(Request $request)
     {
         $user = auth()->user();
-        
+
+        if (trim((string) $request->name) === '') {
+            return response()->json('Nama wajib diisi', 422);
+        }
         $user->name = $request->name;
         if ($request->has('password') && $request->password != "") {
             if (Hash::check($request->old_password, $user->password)) {
@@ -142,7 +145,18 @@ class UserController extends Controller
 
         if ($request->hasFile('foto')) {
             $file = $request->file('foto');
-            $nama = 'logo-' . date('YmdHis') . '.' . $file->getClientOriginalExtension();
+
+            // Hanya gambar. Sebelumnya ekstensi apa pun diterima dan disimpan di public/,
+            // sehingga file .php yang diunggah bisa dijalankan server.
+            $validator = \Validator::make($request->all(), [
+                'foto' => 'image|mimes:jpg,jpeg,png,gif,webp|max:2048',
+            ]);
+            if ($validator->fails()) {
+                return response()->json('Foto harus berupa gambar (jpg, jpeg, png, gif, webp) maksimal 2 MB', 422);
+            }
+
+            // Ekstensi dari isi file (bukan dari nama file kiriman user)
+            $nama = 'logo-' . date('YmdHis') . '.' . $file->guessExtension();
             $file->move(public_path('/img'), $nama);
 
             $user->foto = "/img/$nama";

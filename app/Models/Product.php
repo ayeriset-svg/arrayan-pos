@@ -12,6 +12,16 @@ class Product extends Model
     // list kolom yang bisa diisi
     protected $fillable = ['id','kode','nama_produk','harga_produk','stok','kategori'];
 
+    public const KATEGORI_LIST = [
+        'Makanan',
+        'Minuman',
+        'Sembako',
+        'Bumbu Dapur',
+        'Kebutuhan Rumah Tangga',
+        'Perlengkapan Mandi & Cuci',
+        'Lainnya',
+    ];
+
     public function detailProduct()
     {
         return $this->hasMany(DetailProduct::class, 'id_produk', 'id'); // Pastikan foreign key di detail_product adalah 'id_produk'

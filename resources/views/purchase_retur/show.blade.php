@@ -37,8 +37,8 @@
                                             <th>No Produk</th>
                                             <th>Quantity</th>
                                             <th>Tgl Expired</th>
-                                            <th>Harga Satuan</th>
-                                            <th>Total</th>
+                                            <th class="text-right" style="text-align: right;">Harga Satuan</th>
+                                            <th class="text-right" style="text-align: right;">Total</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -50,8 +50,8 @@
                                             <td>{{ $detail->detailProduct->no_produk ?? 'No Produk Tidak Ditemukan' }}</td>
                                             <td>{{ $detail->quantity }}</td>
                                             <td>{{ \Carbon\Carbon::parse($detail->tgl_expired)->format('d-m-Y') }}</td>
-                                            <td>Rp.{{ number_format($detail->base_price, 0, ',', '.') }}</td>
-                                            <td>Rp.{{ number_format($detail->base_total, 0, ',', '.') }}</td>
+                                            <td class="text-right" style="text-align: right;">{{ rupiah($detail->base_price) }}</td>
+                                            <td class="text-right" style="text-align: right;">{{ rupiah($detail->base_total) }}</td>
                                         </tr>
                                         @endforeach
                                     </tbody>
@@ -60,7 +60,7 @@
                             
                         </div>
                         <div class="card-footer text-right">
-                            <h3>Total : Rp. {{ number_format($purchase_retur->total_price) }}</h3>
+                            <h3>Total : {{ rupiah($purchase_retur->total_price) }}</h3>
                         </div>
                     </div>                    
                 </div>

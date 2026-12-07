@@ -102,8 +102,8 @@
         number = (number + '').replace(/[^0-9+\-Ee.]/g, '')
         var n = !isFinite(+number) ? 0 : +number
         var prec = !isFinite(+decimals) ? 0 : Math.abs(decimals)
-        var sep = (typeof thousandsSep === 'undefined') ? ',' : thousandsSep
-        var dec = (typeof decPoint === 'undefined') ? '.' : decPoint
+        var sep = (typeof thousandsSep === 'undefined') ? '.' : thousandsSep
+        var dec = (typeof decPoint === 'undefined') ? ',' : decPoint
         var s = ''
 
         var toFixedFix = function (n, prec) {
@@ -219,7 +219,7 @@
                             <td style="text-align:right;">Rp ' + number_format(response.saldoawal) + '</td>\
                             <td style="text-align:right;">-</td>\
                         </tr>');
-                        var saldo_debet = response.saldoawal;
+                        var saldo_debet = parseFloat(response.saldoawal) || 0;
                         var saldo_kredit = 0;
                     } else {
                         $('tbody').append('<tr>\
@@ -231,13 +231,15 @@
                             <td style="text-align:right;">Rp ' + number_format(response.saldoawal) + '</td>\
                         </tr>');
                         var saldo_debet = 0;
-                        var saldo_kredit = response.saldoawal;
+                        var saldo_kredit = parseFloat(response.saldoawal) || 0;
                     }
 
                     // untuk isi tabel
                     var d = 0;
                     var c = 0;
                     $.each(response.bukubesar, function (key, item) {
+                        // nominal DECIMAL dikirim sebagai string: ubah ke angka sebelum dijumlah
+                        item.nominal = parseFloat(item.nominal) || 0;
                         var tgljurnal = item.tgl_jurnal.substring(0, 10); //YYYY-MM-DD
 
                         if ((response.posisi == 'd') && (item.posisi_d_c == 'd')) {
