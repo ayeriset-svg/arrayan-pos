@@ -34,8 +34,8 @@
                                             <th>No</th>
                                             <th>Nama Produk</th>
                                             <th>Quantity</th>
-                                            <th>Harga Satuan</th>
-                                            <th>Total</th>
+                                            <th class="text-right" style="text-align: right;">Harga Satuan</th>
+                                            <th class="text-right" style="text-align: right;">Total</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -44,8 +44,8 @@
                                                 <td>{{ $loop->iteration }}</td>
                                                 <td>{{ $product->nama_produk }}</td>
                                                 <td>{{ $product->qty }}</td>
-                                                <td>Rp. {{number_format($product->base_price) }}</td>
-                                                <td>Rp. {{number_format($product->base_total) }}</td>
+                                                <td class="text-right" style="text-align: right;">{{ rupiah($product->base_price) }}</td>
+                                                <td class="text-right" style="text-align: right;">{{ rupiah($product->base_total) }}</td>
                                             </tr>
                                         @empty
                                             <tr>
@@ -57,8 +57,9 @@
                             </div>
                         </div>
                         <div class="card-footer text-right">
-                            <h3>Total : Rp. {{ number_format($transaction->total_price) }}</h3>
-                            <button class="btn btn-success" onclick="notaKecil('{{ route('transactions.print_struck', $transaction->id) }}', 'print_struck')">Print</button>
+                            <h3>Total : {{ rupiah($transaction->total_price) }}</h3>
+                            <a href="{{ route('transactions.print_struck', $transaction->id) }}" class="btn btn-info">Lihat Struk</a>
+                            <button class="btn btn-success" onclick="notaKecil('{{ route('transactions.print_struck', ['transaction' => $transaction->id, 'print' => 1]) }}')">Cetak</button>
                         </div>
                     </div>
                 </div>
@@ -69,33 +70,25 @@
         </div>
 
         <script>
-            // Tambahkan untuk menghapus cookie innerHeight terlebih dahulu
-            document.cookie = "innerHeight=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-        
-            function notaKecil(url, title) {
-                popupCenter(url, title, 625, 500);
-            }
-        
-            function popupCenter(url, title, w, h) {
-                const dualScreenLeft = window.screenLeft !==  undefined ? window.screenLeft : window.screenX;
-                const dualScreenTop  = window.screenTop  !==  undefined ? window.screenTop  : window.screenY;
-        
-                const width  = window.innerWidth ? window.innerWidth : document.documentElement.clientWidth ? document.documentElement.clientWidth : screen.width;
-                const height = window.innerHeight ? window.innerHeight : document.documentElement.clientHeight ? document.documentElement.clientHeight : screen.height;
-        
-                const systemZoom = width / window.screen.availWidth;
-                const left       = (width - w) / 2 / systemZoom + dualScreenLeft
-                const top        = (height - h) / 2 / systemZoom + dualScreenTop
-                const newWindow  = window.open(url, title, 
-                `
-                    scrollbars=yes,
-                    width  = ${w / systemZoom}, 
-                    height = ${h / systemZoom}, 
-                    top    = ${top}, 
-                    left   = ${left}
-                `);
-        
-                if (window.focus) newWindow.focus();
+            // Cetak nota lewat iframe tersembunyi di halaman ini (tidak pakai popup).
+            // Sebelumnya memakai window.open: bila popup diblokir browser hasilnya null
+            // -> error "reading 'focus'" -> nota tidak tercetak.
+            // Halaman nota dengan ?print=1 memanggil dialog cetak saat selesai dimuat,
+            // memakai ukuran kertas terakhir yang dipilih di halaman "Lihat Struk".
+            function notaKecil(url) {
+                var old = document.getElementById('nota-frame');
+                if (old) old.parentNode.removeChild(old);
+
+                var frame = document.createElement('iframe');
+                frame.id = 'nota-frame';
+                frame.style.position = 'fixed';
+                frame.style.right = '0';
+                frame.style.bottom = '0';
+                frame.style.width = '0';
+                frame.style.height = '0';
+                frame.style.border = '0';
+                frame.src = url;
+                document.body.appendChild(frame);
             }
         </script>
         

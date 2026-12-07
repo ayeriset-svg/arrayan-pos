@@ -27,11 +27,13 @@ class Jurnal extends Model
     // view data jurnal umum berdasarkan periode
     public static function viewjurnalumum($periode){
         // periode memiliki format YYYY-MM
-         $sql = "   SELECT a.*,b.nama_akun
-                    FROM jurnal a JOIN coa b 
+        // LEFT JOIN: jurnal yang kode akunnya tidak ada di COA tetap tampil (dengan peringatan),
+        // sebelumnya JOIN biasa membuat jurnal seperti itu hilang tanpa tanda.
+         $sql = "   SELECT a.*, COALESCE(b.nama_akun, CONCAT('(akun ', a.kode_akun, ' tidak ada di COA)')) AS nama_akun
+                    FROM jurnal a LEFT JOIN coa b
                     ON (a.kode_akun=b.kode_akun)
                     WHERE DATE_FORMAT(tgl_jurnal, '%Y-%m')=?
-                    ORDER BY 1 ASC
+                    ORDER BY a.tgl_jurnal ASC, a.id ASC
                 ";
         $list = DB::select($sql,[$periode]);
         return $list;
@@ -58,7 +60,7 @@ class Jurnal extends Model
                     ON (a.kode_akun=b.kode_akun)
                     WHERE DATE_FORMAT(tgl_jurnal, '%Y-%m')= ?
                     AND b.kode_akun = ?
-                    ORDER BY 1 ASC
+                    ORDER BY a.tgl_jurnal ASC, a.id ASC
                 ";
         $list = DB::select($sql,[$periode,$akun]);
         return $list;

@@ -18,7 +18,8 @@ class CreateCoasTable extends Migration
             $table->string('kode_akun')->unique();
             $table->string('nama_akun')->unique();
             $table->string('header_akun');
-            $table->integer('id_perusahaan',10);
+            // Sebelumnya integer('id_perusahaan',10): argumen ke-2 = autoIncrement, membuat migration gagal
+            $table->integer('id_perusahaan')->nullable();
             $table->timestamps();
         });
     }

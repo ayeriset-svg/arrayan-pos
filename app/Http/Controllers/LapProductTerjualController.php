@@ -13,47 +13,59 @@ class LapProductTerjualController extends Controller
 {
     public function product_terjual(Request $request)
     {
-        $startDate = $request->input('start_date');
-        $endDate = $request->input('end_date');
-        $productId = $request->input('product_name'); // Ambil nama produk dari input
+        // Default periode: awal bulan ini s/d hari ini.
+        // (Sebelumnya tanpa default -> whereBetween(null, null) -> laporan selalu kosong.)
+        $startDate = $request->input('start_date') ?: now()->startOfMonth()->toDateString();
+        $endDate = $request->input('end_date') ?: now()->toDateString();
+        $productId = $request->input('product_name'); // berisi id produk dari dropdown
 
-        // Query produk berdasarkan filter
-        $query = Product::query();
+        // Semua produk untuk dropdown filter
+        $products = Product::orderBy('nama_produk')->get();
 
-        // Jika nama produk dipilih, filter berdasarkan nama produk
-        if ($productId) {
-            $query->where('id', $productId);
-        }
+        // Produk yang ditampilkan di laporan
+        $reportProducts = $productId ? $products->where('id', $productId) : $products;
 
-        // Ambil semua produk setelah diterapkan filter
-        $products = $query->get();
+        // Total qty & omzet per produk dalam periode, 1 query.
+        // whereDate agar transaksi di tanggal akhir ikut terhitung (sebelumnya terpotong jam 00:00),
+        // dan omzet dari base_total (harga saat transaksi), bukan harga produk saat ini.
+        $sales = TransactionDetail::selectRaw('id_produk, SUM(qty) AS total_sales, SUM(base_total) AS total_revenue')
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->groupBy('id_produk')
+            ->get()
+            ->keyBy('id_produk');
 
         $salesReports = [];
-        $grandTotalRevenue = 0; // Variabel untuk menyimpan grand total pendapatan
+        $grandTotalRevenue = 0;
 
-        foreach ($products as $product) {
-            // Hitung total penjualan untuk produk dalam rentang tanggal
-            $totalSales = TransactionDetail::where('id_produk', $product->id)
-                ->whereBetween('created_at', [$startDate, $endDate])
-                ->sum('qty');
+        foreach ($reportProducts as $product) {
+            $row = $sales->get($product->id);
 
-            // Jika tidak ada penjualan, set total sales dan total revenue ke 0
-            if ($totalSales == 0) {
-                $totalRevenue = 0;
-            } else {
-                $totalRevenue = $totalSales * $product->harga_produk;
+            // Hanya produk yang benar-benar terjual di periode ini yang masuk laporan
+            if (!$row || (int) $row->total_sales <= 0) {
+                continue;
             }
 
-            // Tambahkan total revenue ke grand total
+            $totalSales = $row ? (int) $row->total_sales : 0;
+            $totalRevenue = $row ? (float) $row->total_revenue : 0;
+
             $grandTotalRevenue += $totalRevenue;
 
-            // Simpan data laporan penjualan
             $salesReports[] = [
                 'product' => $product,
                 'total_sales' => $totalSales,
                 'total_revenue' => $totalRevenue
             ];
         }
+
+        // Simpan untuk tombol "Cetak PDF" (printPDF membaca dari session; sebelumnya tidak pernah diisi)
+        session([
+            'salesReports' => $salesReports,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'grandTotalRevenue' => $grandTotalRevenue,
+            'productName' => $productId ? optional($products->firstWhere('id', $productId))->nama_produk : null,
+        ]);
 
         // Kirim data ke view
         return view('reports.product_terjual', compact('salesReports', 'startDate', 'endDate', 'grandTotalRevenue', 'products'));

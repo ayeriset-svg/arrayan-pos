@@ -16,7 +16,7 @@ class CreateTransactionsTable extends Migration
         Schema::create('transactions', function (Blueprint $table) {
             $table->id();
             $table->string('transaction_code');
-            $table->string('name');
+            $table->string('nama_kasir'); // diisi TransactionController@store
             $table->string('nama_customer',255);
             $table->string('metode_bayar',50);
             $table->decimal('total_price', 15, 2);

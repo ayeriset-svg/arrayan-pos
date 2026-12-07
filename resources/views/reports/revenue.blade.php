@@ -63,7 +63,7 @@
                                             <th>No</th>
                                             <th>Date</th>
                                             <th>Total Transaksi</th>
-                                            <th>Total Penjualan</th>
+                                            <th class="text-right" style="text-align: right;">Total Penjualan</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -72,7 +72,7 @@
                                                 <td>{{ $loop->iteration }}</td>
                                                 <td>{{ $report['date'] }}</td>
                                                 <td>{{ $report['transaction_count'] }} transaksi</td>
-                                                <td>Rp. {{ number_format($report['revenue'], 2, ',', '.') }}</td>
+                                                <td class="text-right" style="text-align: right;">{{ rupiah($report['revenue']) }}</td>
                                             </tr>
                                         @empty
                                             <tr>
@@ -83,7 +83,7 @@
                                         @if ($reports)
                                             <tr>
                                                 <td colspan="3" class="text-left"><strong>Total Penjualan</strong></td>
-                                                <td><strong>Rp. {{ number_format($total_revenue, 2, ',', '.') }}</strong></td>
+                                                <td class="text-right" style="text-align: right;"><strong>{{ rupiah($total_revenue) }}</strong></td>
                                             </tr>
                                         @endif
                                     </tbody>

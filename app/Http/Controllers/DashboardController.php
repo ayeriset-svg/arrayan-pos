@@ -104,7 +104,7 @@ class DashboardController extends Controller
 
         // Ambil data nama produk dan total penjualan
         $top_product_labels = $top_products->map(function ($productDetail) {
-            return $productDetail->product->nama_produk;  // Mengakses nama_produk dari relasi Product
+            return optional($productDetail->product)->nama_produk ?? '(produk dihapus)';
         });
 
         $top_product_sales = $top_products->map(function ($productDetail) {

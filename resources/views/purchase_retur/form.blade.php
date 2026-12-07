@@ -174,7 +174,7 @@
 
             if (selectedPurchaseId) {
                 // Lakukan permintaan AJAX untuk mendapatkan data supplier dan produk berdasarkan purchase_id
-                fetch(`/get-purchase-details/${selectedPurchaseId}`)
+                fetch(`{{ url('get-purchase-details') }}/${selectedPurchaseId}`)
                     .then(response => response.json())
                     .then(data => {
                         if (data.success) {

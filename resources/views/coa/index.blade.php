@@ -128,14 +128,7 @@
                                 <form action="{{ route('coa.store') }}" method="post">
                                     @csrf
                                     <div class="modal-body">
-                                                                                
-                                        <div class="mb-3">
-                                            <label for="kode_akun" class="form-label">Kode Akun:</label>
-                                            <input type="number" class="form-control @error('kode_akun') is-invalid @enderror" id="kode_akun" name="kode_akun" maxlength="10" required>
-                                            @error('kode_akun')
-                                                <div class="invalid-feedback">{{ $message }}</div>
-                                            @enderror
-                                        </div>
+                                        {{-- Kode akun dibuat otomatis dari Header Akun (CoaController@store) --}}
 
                                         <div class="mb-3">
                                             <label for="nama_akun" class="form-label">Nama Akun:</label>
@@ -148,11 +141,12 @@
                                         <div class="mb-3">
                                             <label for="header_akun" class="form-label">Header Akun:</label>
                                             <input type="number" class="form-control @error('header_akun') is-invalid @enderror" id="header_akun" name="header_akun" maxlength="5" required>
+                                            <small class="form-text text-muted">Kode akun dibuat otomatis, contoh header 1 → 101, 102, dst.</small>
                                             @error('header_akun')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
                                         </div>
-                        
+
                                     </div>
                                     <div class="modal-footer">
                                         <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>

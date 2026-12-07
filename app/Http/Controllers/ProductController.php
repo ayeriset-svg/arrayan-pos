@@ -7,6 +7,7 @@ use App\Models\DetailProduct;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -24,7 +25,9 @@ class ProductController extends Controller
             $p->total_stok = $p->detailProduct->sum('stok'); // Menghitung total stok dari detail_product
         }
 
-        return view('product.index', compact('product')); // Ganti dengan nama view yang sesuai
+        $kategoriList = Product::KATEGORI_LIST;
+
+        return view('product.index', compact('product', 'kategoriList')); // Ganti dengan nama view yang sesuai
     }
 
     public function store(Request $request)
@@ -32,7 +35,7 @@ class ProductController extends Controller
         $request->validate([
             'kode' => 'required',
             'nama_produk' => 'required',
-            'kategori' => 'required',
+            'kategori' => ['required', Rule::in(Product::KATEGORI_LIST)],
             'harga_produk' => 'required|numeric',
         ]);
         $duplicate = Product::where('kode', $request->input('kode'))->exists();
@@ -64,10 +67,17 @@ class ProductController extends Controller
 
     public function update(Request $request, $id)
     {
+        $product = Product::findOrFail($id);
+
+        $allowedKategori = Product::KATEGORI_LIST;
+        if ($product->kategori && !in_array($product->kategori, $allowedKategori, true)) {
+            $allowedKategori[] = $product->kategori;
+        }
+
         $request->validate([
             'kode' => 'required',
             'nama_produk' => 'required',
-            'kategori' => 'required',
+            'kategori' => ['required', Rule::in($allowedKategori)],
             'harga_produk' => 'required|numeric',
         ]);
 
@@ -83,7 +93,6 @@ class ProductController extends Controller
             return redirect()->route('product.index')->with($notification);
         }
 
-        $product = Product::findOrFail($id);
         $product->update($request->all());
 
         $notification = array(
@@ -98,6 +107,18 @@ class ProductController extends Controller
     {
         //hapus dari database
         $product = Product::findOrFail($id);
+
+        // Produk yang sudah punya riwayat penjualan/pembelian atau masih ada stoknya tidak boleh dihapus
+        if (\App\Models\TransactionDetail::where('id_produk', $product->id)->exists()
+            || \App\Models\PurchaseDetail::where('kode', $product->kode)->exists()
+            || DetailProduct::where('id_produk', $product->id)->where('stok', '>', 0)->exists()) {
+            return redirect()->route('product.index')->with([
+                'message' => 'Produk ini sudah punya riwayat transaksi / masih ada stok, tidak bisa dihapus.',
+                'alert-type' => 'error'
+            ]);
+        }
+
+        DetailProduct::where('id_produk', $product->id)->delete();
         $product->delete();
 
         $notification = array(

@@ -23,7 +23,7 @@
                                             <th>Kode</th>
                                             <th>Nama Produk</th>
                                             <th>Kategori</th>
-                                            <th>Harga</th>
+                                            <th class="text-right" style="text-align: right;">Harga</th>
                                             <th>Stok</th>
                                             <th>Aksi</th>
                                         </tr>
@@ -34,7 +34,7 @@
                                             <td>{{ $p->kode }}</td>
                                             <td>{{ $p->nama_produk }}</td>
                                             <td>{{ $p->kategori }}</td>
-                                            <td>{{ rupiah($p->harga_produk) }}</td>
+                                            <td class="text-right" style="text-align: right;">{{ rupiah($p->harga_produk) }}</td>
                                             <td>{{ $p->total_stok }}</td>
                                             <td>
                                                 <button type="button" class="btn-sm btn-info d-inline-block" title="Detail stok" onclick="window.location.href='{{ route('detail_product.show', $p->id) }}'">
@@ -70,8 +70,16 @@
                                                                 <input type="text" name="nama_produk" class="form-control" value="{{ $p->nama_produk }}" required>
                                                             </div>
                                                             <div class="form-group">
-                                                                <label for="kategori">Kategori</label>
-                                                                <input type="text" name="kategori" class="form-control" value="{{ $p->kategori }}" required>
+                                                                <label for="kategori_{{ $p->id }}">Kategori</label>
+                                                                <select name="kategori" id="kategori_{{ $p->id }}" class="form-control" required>
+                                                                    <option value="" disabled>-- Pilih Kategori --</option>
+                                                                    @if($p->kategori && !in_array($p->kategori, $kategoriList, true))
+                                                                        <option value="{{ $p->kategori }}" selected>{{ $p->kategori }}</option>
+                                                                    @endif
+                                                                    @foreach ($kategoriList as $kat)
+                                                                        <option value="{{ $kat }}" {{ $p->kategori === $kat ? 'selected' : '' }}>{{ $kat }}</option>
+                                                                    @endforeach
+                                                                </select>
                                                             </div>
                                                             <div class="form-group">
                                                                 <label for="harga_produk">Harga Produk</label>
@@ -135,7 +143,12 @@
                                         </div>
                                         <div class="form-group">
                                             <label for="kategori">Kategori</label>
-                                            <input type="text" name="kategori" class="form-control" required>
+                                            <select name="kategori" id="kategori" class="form-control" required>
+                                                <option value="" disabled {{ old('kategori') ? '' : 'selected' }}>-- Pilih Kategori --</option>
+                                                @foreach ($kategoriList as $kat)
+                                                    <option value="{{ $kat }}" {{ old('kategori') === $kat ? 'selected' : '' }}>{{ $kat }}</option>
+                                                @endforeach
+                                            </select>
                                         </div>
                                         <div class="form-group">
                                             <label for="harga_produk">Harga Produk</label>

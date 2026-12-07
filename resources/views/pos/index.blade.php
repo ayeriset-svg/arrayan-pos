@@ -19,9 +19,9 @@
 
                             <div class="row mb-2">
                                 <div class="col">
-                                    <form class="d-flex" id="barcode-form">
-                                        <input type="text" class="form-control" id="barcode-input" placeholder="Scan Barcode / Masukkan Kode Produk" autocomplete="off">
-                                    </form>
+                                    <div class="d-flex" id="barcode-form">
+                                        <input type="text" class="form-control" id="barcode-input" placeholder="Scan barcode / ketik kode produk (otomatis dicari, atau tekan Enter)" autocomplete="off">
+                                    </div>
                                 </div>
                             </div>
                         
@@ -63,7 +63,7 @@
                             <div class="row mt-2">
                                 <div class="col">Total:</div>
                                 <div class="col text-right">
-                                    <input type="number" name="total" id="total" value="0" readonly class="form-control total">
+                                    <input type="number" name="total" id="total" value="0" readonly class="form-control total text-right">
                                 </div>
                             </div>
                     
@@ -71,7 +71,7 @@
                                 <div class="col">Diterima:</div>
                                 <div class="col text-right">
                                     <div class="input-group">
-                                        <input type="number" name="accept" id="accept" class="form-control received" oninput="calculateReturn()" required>
+                                        <input type="number" name="accept" id="accept" class="form-control received text-right" oninput="calculateReturn()" required>
                                         <button type="button" class="btn btn-secondary" title="Hitung Pembayaran" onclick="fillAcceptedWithTotal()">
                                             <i class="fas fa-refresh"></i>
                                         </button>
@@ -82,7 +82,7 @@
                             <div class="row my-2">
                                 <div class="col">Kembali:</div>
                                 <div class="col text-right"> 
-                                    <input type="number" name="return" id="return" value="0" readonly class="form-control return">
+                                    <input type="number" name="return" id="return" value="0" readonly class="form-control return text-right">
                                 </div>
                             </div>
                     
@@ -113,7 +113,7 @@
 
     <script>
         // Event listener untuk tombol cancel-cart
-        document.getElementById('cancel-cart').addEventListener('click', function() {
+        document.getElementById('cancel-cart') && document.getElementById('cancel-cart').addEventListener('click', function() {
             // Refresh halaman saat tombol diklik
             location.reload();
         });
@@ -121,27 +121,46 @@
     
     <script>
         // Listen for the barcode input
-        document.getElementById('barcode-input').addEventListener('input', function() {
+        // Pencarian produk dari kode/barcode:
+        // - otomatis setelah berhenti mengetik/scan 0,5 detik (scanner tanpa Enter tetap terbaca)
+        // - langsung saat Enter / Tab (scanner yang mengirim Enter)
+        // Pesan "tidak ditemukan" hanya muncul saat Enter, supaya tidak muncul ketika kode belum lengkap.
+        var barcodeTimer = null;
+        var barcodeInput = document.getElementById('barcode-input');
+
+        if (barcodeInput) barcodeInput.addEventListener('input', function() {
+            clearTimeout(barcodeTimer);
             var barcode = this.value.trim();
-    
             if (barcode.length > 0) {
-                // Send AJAX request to fetch product by barcode
-                fetchProductByBarcode(barcode);
+                barcodeTimer = setTimeout(function() { fetchProductByBarcode(barcode, false); }, 500);
+            }
+        });
+
+        if (barcodeInput) barcodeInput.addEventListener('keydown', function(e) {
+            if (e.key !== 'Enter' && e.key !== 'Tab') return;
+            var barcode = this.value.trim();
+            if (e.key === 'Enter' || barcode.length > 0) e.preventDefault(); // jangan submit form transaksi
+            clearTimeout(barcodeTimer);
+            if (barcode.length > 0) {
+                fetchProductByBarcode(barcode, true);
             }
         });
     
         // Function to fetch product by barcode
-        function fetchProductByBarcode(barcode) {
-            fetch('/fetch-product-by-barcode/' + barcode)
+        function fetchProductByBarcode(barcode, showNotFound) {
+            fetch('{{ url('fetch-product-by-barcode') }}/' + encodeURIComponent(barcode))
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
                         // Add product to cart or update quantity if already exists
                         addToCart(data.product);
                         // Clear the barcode input field after adding to the cart
-                        document.getElementById('barcode-input').value = '';
+                        if (document.getElementById('barcode-input').value.trim() === barcode) document.getElementById('barcode-input').value = '';
                     } else {
-                        alert('Product not found!');
+                        if (showNotFound) {
+                            alert('Produk dengan kode "' + barcode + '" tidak ditemukan.');
+                            document.getElementById('barcode-input').select();
+                        }
                     }
                 })
                 .catch(error => {

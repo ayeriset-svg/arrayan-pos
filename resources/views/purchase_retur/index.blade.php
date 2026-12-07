@@ -130,7 +130,7 @@
             $('#purchaseReturId').val(purchaseReturId);
 
             $.ajax({
-                url: '/get-purchase-retur-details/' + purchaseReturId,  // Endpoint to fetch purchase return details
+                url: '{{ url('get-purchase-retur-details') }}/' + purchaseReturId,  // Endpoint to fetch purchase return details
                 method: 'GET',
                 success: function(response) {
                     if (response.success) {
@@ -186,7 +186,7 @@
 
             // Send AJAX request to update the purchase retur status
             $.ajax({
-                url: '/purchase-retur/update/' + purchaseReturId,  // Update the status endpoint
+                url: '{{ url('purchase-retur/update') }}/' + purchaseReturId,  // Update the status endpoint
                 method: 'POST',
                 data: {
                     _token: '{{ csrf_token() }}',  // CSRF token

@@ -78,48 +78,98 @@ class PurchaseReturController extends Controller
     public function store(Request $request)
     {
         $params = $request->all();
-        
-        // Ambil data supplier berdasarkan id yang dipilih
-        $supplier = Supplier::find($params['nama_supplier']);
-        
-        // Generate purchase_retur ID
-        $purchase_retur_id = 'RB-' . (PurchaseRetur::count() + 1);
-        
-        // Membuat data purchase_retur
-        $purchase_retur = PurchaseRetur::create([
-            'purchase_retur_id' => $purchase_retur_id,
-            'status' => 'Proses',
-            'purchase_id' => $params['purchase_id'],
-            'tgl_retur' => $params['tgl_retur'],
-            'keterangan' => $params['keterangan'],
-            'supplier_id' => $params['nama_supplier'],
-            'nama_perusahaan' => $params['nama_perusahaan'],
-            'total_price' => $params['total'],
+
+        $validator = Validator::make($params, [
+            'purchase_id' => 'required|exists:purchase,id',
+            'tgl_retur' => 'required|date',
+            'products' => 'required|array|min:1',
+        ], [
+            'purchase_id.*' => 'Pilih pembelian yang akan diretur.',
+            'tgl_retur.*' => 'Tanggal retur wajib diisi.',
+            'products.*' => 'Belum ada produk yang diretur.',
         ]);
-        
-        
-        // Menyimpan data purchase_retur_detail
-        if (isset($params['products'])) {
-            foreach ($params['products'] as $product) {
-                $productData = json_decode($product, true);
-                    PurchaseReturDetail::create([
-                        'purchase_retur_id' => $purchase_retur->id,
-                        'kode' => $productData['kode'],  // Ambil kode produk dari purchase_detail
-                        'detail_product_id' => $productData['detail_product_id'], // Ambil detail_product_id
-                        'quantity' => $productData['quantity'],
-                        'tgl_expired' => $productData['tgl_expired'],
-                        'base_price' => $productData['base_price'],
-                        'base_total' => $productData['base_price'] * $productData['quantity'],  // Menghitung total harga
-                    ]);
-                
-            }
+        if ($validator->fails()) {
+            return redirect()->back()->withInput()->with([
+                'message' => $validator->errors()->first(),
+                'alert-type' => 'error'
+            ]);
         }
-    
+
+        $purchase = Purchase::findOrFail($params['purchase_id']);
+
+        // Harga & batas qty diambil dari detail pembelian aslinya, bukan dari kiriman form
+        // (sebelumnya total retur = angka "total" dari form, bisa diisi berapa saja).
+        $lines = [];
+        $total = 0;
+        foreach ($params['products'] as $product) {
+            $productData = json_decode($product, true) ?: [];
+            $qty = (int) ($productData['quantity'] ?? 0);
+
+            $purchaseDetail = PurchaseDetail::where('purchase_id', $purchase->id)
+                ->where('detail_product_id', $productData['detail_product_id'] ?? 0)
+                ->first();
+
+            if (!$purchaseDetail || $qty < 1) {
+                return redirect()->back()->withInput()->with([
+                    'message' => 'Data produk retur tidak valid. Muat ulang halaman lalu coba lagi.',
+                    'alert-type' => 'error'
+                ]);
+            }
+
+            $sudahDiretur = (int) PurchaseReturDetail::join('purchase_retur', 'purchase_retur.id', '=', 'purchase_retur_detail.purchase_retur_id')
+                ->where('purchase_retur.purchase_id', $purchase->id)
+                ->where('purchase_retur_detail.detail_product_id', $purchaseDetail->detail_product_id)
+                ->sum('purchase_retur_detail.quantity');
+
+            if ($qty + $sudahDiretur > (int) $purchaseDetail->quantity) {
+                return redirect()->back()->withInput()->with([
+                    'message' => "Qty retur {$purchaseDetail->kode} melebihi qty pembelian ({$purchaseDetail->quantity}, sudah diretur {$sudahDiretur}).",
+                    'alert-type' => 'error'
+                ]);
+            }
+
+            $subtotal = (float) $purchaseDetail->base_price * $qty;
+            $total += $subtotal;
+            $lines[] = [
+                'kode' => $purchaseDetail->kode,
+                'detail_product_id' => $purchaseDetail->detail_product_id,
+                'quantity' => $qty,
+                'tgl_expired' => $purchaseDetail->tgl_expired,
+                'base_price' => $purchaseDetail->base_price,
+                'base_total' => $subtotal,
+            ];
+        }
+
+        $purchase_retur = DB::transaction(function () use ($params, $purchase, $lines, $total) {
+            $last = DB::table('purchase_retur')
+                ->where('purchase_retur_id', 'like', 'RB-%')
+                ->orderByRaw('CAST(SUBSTRING(purchase_retur_id, 4) AS UNSIGNED) DESC')
+                ->lockForUpdate()
+                ->first();
+
+            $purchase_retur = PurchaseRetur::create([
+                'purchase_retur_id' => 'RB-' . ($last ? ((int) substr($last->purchase_retur_id, 3)) + 1 : 1),
+                'status' => 'Proses',
+                'purchase_id' => $purchase->id,
+                'tgl_retur' => $params['tgl_retur'],
+                'keterangan' => $params['keterangan'] ?? null,
+                'supplier_id' => $purchase->supplier_id,
+                'nama_perusahaan' => $purchase->nama_perusahaan,
+                'total_price' => $total,
+            ]);
+
+            foreach ($lines as $line) {
+                PurchaseReturDetail::create(['purchase_retur_id' => $purchase_retur->id] + $line);
+            }
+
+            return $purchase_retur;
+        });
+
         // Jika purchase_retur berhasil disimpan, lakukan pencatatan jurnal
         if ($purchase_retur) {
             DB::table('jurnal')->insert([
                 'id_transaksi' => $purchase_retur->purchase_retur_id,
-                'kode_akun' => '101', // Debit
+                'kode_akun' => config('akun.kas'), // Debit
                 'tgl_jurnal' => $purchase_retur->tgl_retur,
                 'posisi_d_c' => 'd',
                 'nominal' => $purchase_retur->total_price,
@@ -129,7 +179,7 @@ class PurchaseReturController extends Controller
         
             DB::table('jurnal')->insert([
                 'id_transaksi' => $purchase_retur->purchase_retur_id,
-                'kode_akun' => '102', // Kredit
+                'kode_akun' => config('akun.persediaan'), // Kredit
                 'tgl_jurnal' => $purchase_retur->tgl_retur,
                 'posisi_d_c' => 'c',
                 'nominal' => $purchase_retur->total_price,
@@ -152,7 +202,7 @@ class PurchaseReturController extends Controller
     public function update(Request $request, $id)
     {
         $purchaseRetur = PurchaseRetur::findOrFail($id);
-        $changes = $request->input('changes');
+        $changes = (array) $request->input('changes', []);
         
         // Only update status if the current status is "Proses"
         if ($purchaseRetur->status == 'Proses') {
@@ -174,7 +224,7 @@ class PurchaseReturController extends Controller
             // Insert journal entries for "retur pembelian"
             DB::table('jurnal')->insert([
                 'id_transaksi' => $purchaseRetur->purchase_retur_id,
-                'kode_akun' => '102',
+                'kode_akun' => config('akun.persediaan'),
                 'tgl_jurnal' => $purchaseRetur->tgl_retur,
                 'posisi_d_c' => 'd',
                 'nominal' => $purchaseRetur->total_price,
@@ -184,7 +234,7 @@ class PurchaseReturController extends Controller
     
             DB::table('jurnal')->insert([
                 'id_transaksi' => $purchaseRetur->purchase_retur_id,
-                'kode_akun' => '101',
+                'kode_akun' => config('akun.kas'),
                 'tgl_jurnal' => $purchaseRetur->tgl_retur,
                 'posisi_d_c' => 'c',
                 'nominal' => $purchaseRetur->total_price,

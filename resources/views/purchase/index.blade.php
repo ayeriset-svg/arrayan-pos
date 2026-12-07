@@ -40,7 +40,7 @@
                                                 <th>Nama Supplier</th>
                                                 <th>Nama Perusahaan</th>
                                                 <th>Metode Bayar</th>
-                                                <th>Total</th>
+                                                <th class="text-right" style="text-align: right;">Total</th>
                                                 <th>Action</th>
                                             </tr>
                                         </thead>
@@ -55,7 +55,7 @@
                                                 <td>{{ $purchase->supplier->nama_supplier }}</td>
                                                 <td>{{ $purchase->nama_perusahaan }}</td>
                                                 <td>{{ $purchase->metode_bayar }}</td>
-                                                <td>Rp.{{number_format($purchase->total_price )}}</td>
+                                                <td class="text-right" style="text-align: right;">{{ rupiah($purchase->total_price) }}</td>
                                                 <td>
                                                     <div class="btn-group btn-group-sm">
                                                         <a href="{{ route('purchase.show', $purchase->id) }}" class="btn-sm btn-info d-inline-block" title="Lihat detail">

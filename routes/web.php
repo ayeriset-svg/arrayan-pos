@@ -7,7 +7,7 @@ Route::group(['middleware' => 'prevent-back-history'],function(){
 	Route::get('/dashboard', 'DashboardController@index');
 });
 
-Route::get('/fetch-product-by-barcode/{barcode}', function($barcode) {
+Route::middleware('auth')->get('/fetch-product-by-barcode/{barcode}', function($barcode) {
     $product = Product::where('kode', $barcode)->first();
 
     if ($product) {
@@ -40,25 +40,20 @@ Route::get('/', function () {
 Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard')->middleware(['auth']);
 Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard.index')->middleware(['auth']);
 
-// route untuk validasi login
-Route::post('/validasi_login', [App\Http\Controllers\LoginController::class, 'show']);
-
 // route ke master data coa
-Route::resource('coa', App\Http\Controllers\CoaController::class);
+// Hanya index/store/update/destroy yang ada di controller; semuanya wajib login
+// (sebelumnya resource tanpa auth: tamu bisa menghapus akun COA lewat DELETE /coa/{id}).
+Route::get('coa', [App\Http\Controllers\CoaController::class, 'index'])->name('coa.index')->middleware(['auth']);
 Route::post('coa', [App\Http\Controllers\CoaController::class, 'store'])->name('coa.store')->middleware(['auth']);
 Route::put('/coa/{id}/update', [App\Http\Controllers\CoaController::class, 'update'])->name('coa.update')->middleware(['auth']);
 Route::get('/coa/destroy/{id}', [App\Http\Controllers\CoaController::class,'destroy'])->middleware(['auth']);
-
-// route master data Customer
-Route::resource('/customer', App\Http\Controllers\CustomerController::class)->middleware(['auth']);
-Route::get('/customer/destroy/{id}', [App\Http\Controllers\CustomerController::class,'destroy'])->middleware(['auth']);
 
 // route ke master data supplier
 Route::resource('supplier', App\Http\Controllers\SupplierController::class)->middleware(['auth']);
 Route::get('/supplier/destroy/{id}', [App\Http\Controllers\SupplierController::class,'destroy'])->middleware(['auth']);
 
 // route ke master data produk
-Route::resource('product', App\Http\Controllers\ProductController::class)->middleware(['auth']);
+Route::resource('product', App\Http\Controllers\ProductController::class)->except(['create'])->middleware(['auth']);
 Route::get('/product/destroy/{id}', [App\Http\Controllers\ProductController::class,'destroy'])->middleware(['auth']);
 
 // detail produk

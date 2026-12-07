@@ -17,7 +17,7 @@ class CreatePurchasesTable extends Migration
             $table->increments('id');
             $table->string('purchase_id', 50);
             $table->date('tgl_beli');
-            $table->string('keterangan',100);           
+            $table->string('keterangan',100)->nullable(); // field form tidak wajib
             $table->string('supplier_id',50);
             $table->string('nama_perusahaan',50);
             $table->string('metode_bayar',50);

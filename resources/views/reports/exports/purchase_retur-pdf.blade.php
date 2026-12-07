@@ -77,7 +77,7 @@
                     <th>Tanggal</th>
                     <th>ID Retur</th>
                     <th>Keterangan</th>
-                    <th>Total Retur</th>
+                    <th class="text-right" style="text-align: right;">Total Retur</th>
                 </tr>
             </thead>
             <tbody>
@@ -89,7 +89,7 @@
                         <!-- Menambahkan kelas 'left-align' untuk kolom Keterangan -->
                         <td class="left-align">{{ $report['keterangan'] }}</td>
                         <!-- Menambahkan kelas 'left-align' untuk kolom Total Retur -->
-                        <td class="left-align">Rp. {{ number_format($report['purchase_retur'], 2, ',', '.') }}</td>
+                        <td class="text-right" style="text-align: right;">{{ rupiah($report['purchase_retur']) }}</td>
                     </tr>
                 @empty
                     <tr>
@@ -100,7 +100,7 @@
                 @if ($reports)
                     <tr class="total-row">
                         <td colspan="4" style="text-align: left;"><strong>Total Retur</strong></td>
-                        <td class="left-align"><strong>Rp. {{ number_format($total_purchase_retur, 2, ',', '.') }}</strong></td>
+                        <td class="text-right" style="text-align: right;"><strong>{{ rupiah($total_purchase_retur) }}</strong></td>
                     </tr>
                 @endif
             </tbody>

@@ -17,6 +17,15 @@ class CreateAksesTable extends Migration
             $table->id();
             $table->timestamps();
         });
+
+        // Tabel role yang dibaca Akses::getGrupUser() saat login & middleware 'admin'
+        Schema::create('users_kelompok', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('id_user');
+            $table->string('kelompok', 50); // contoh: admin, kasir
+            $table->timestamps();
+            $table->index('id_user');
+        });
     }
 
     /**
@@ -26,6 +35,7 @@ class CreateAksesTable extends Migration
      */
     public function down()
     {
+        Schema::dropIfExists('users_kelompok');
         Schema::dropIfExists('akses');
     }
 }

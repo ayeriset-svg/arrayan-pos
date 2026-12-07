@@ -63,7 +63,7 @@
                                             <th>Tanggal</th>
                                             <th>ID Retur</th>
                                             <th>Keterangan</th>
-                                            <th>Total Retur</th>
+                                            <th class="text-right" style="text-align: right;">Total Retur</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -73,7 +73,7 @@
                                                 <td>{{ $report['date'] }}</td>
                                                 <td>{{ $report['purchase_retur_id'] }}</td>
                                                 <td>{{ $report['keterangan'] }}</td>
-                                                <td>Rp. {{ number_format($report['purchase_retur'], 2, ',', '.') }}</td>
+                                                <td class="text-right" style="text-align: right;">{{ rupiah($report['purchase_retur']) }}</td>
                                             </tr>
                                         @empty
                                             <tr>
@@ -84,7 +84,7 @@
                                         @if ($reports)
                                             <tr>
                                                 <td colspan="4" class="text-left"><strong>Total Retur</strong></td>
-                                                <td><strong>Rp. {{ number_format($total_purchase_retur, 2, ',', '.') }}</strong></td>
+                                                <td class="text-right" style="text-align: right;"><strong>{{ rupiah($total_purchase_retur) }}</strong></td>
                                             </tr>
                                         @endif
                                     </tbody>

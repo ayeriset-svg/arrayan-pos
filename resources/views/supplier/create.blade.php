@@ -29,11 +29,7 @@
                 <!-- Awal Dari Input Form -->
                 <form action="{{ route('supplier.store') }}" method="post">
                     @csrf
-                    <fieldset disabled>
-                        <div class="mb-3"><label for="kodesupplierlabel">Kode Supplier</label>
-                        <input class="form-control form-control-solid" id="kode_supplier_tampil" name="kode_supplier_tampil" type="text" value="{{$kode_supplier}}" readonly></div>
-                    </fieldset>
-                    <input type="hidden" id="kode_supplier" name="kode_supplier" value="{{$kode_supplier}}">
+                    {{-- Kode supplier dibuat otomatis oleh server saat disimpan (SupplierController@store) --}}
 
                     <div class="mb-3"><label for="namasupplierlabel">Nama Supplier</label>
                     <input class="form-control form-control-solid" id="nama_supplier" name="nama_supplier" type="text" placeholder="Masukkan nama supplier">

@@ -81,8 +81,8 @@ function number_format (number, decimals, decPoint, thousandsSep) {
 number = (number + '').replace(/[^0-9+\-Ee.]/g, '')
 var n = !isFinite(+number) ? 0 : +number
 var prec = !isFinite(+decimals) ? 0 : Math.abs(decimals)
-var sep = (typeof thousandsSep === 'undefined') ? ',' : thousandsSep
-var dec = (typeof decPoint === 'undefined') ? '.' : decPoint
+var sep = (typeof thousandsSep === 'undefined') ? '.' : thousandsSep
+var dec = (typeof decPoint === 'undefined') ? ',' : decPoint
 var s = ''
 
 var toFixedFix = function (n, prec) {
@@ -183,6 +183,9 @@ $.ajax({
 
          $('tbody').html("");
          $.each(response.jurnal, function (key, item) {
+             // nominal kolom DECIMAL dikirim sebagai string ("15000.00"): ubah ke angka
+             // agar total dijumlahkan, bukan disambung sebagai teks.
+             item.nominal = parseFloat(item.nominal) || 0;
              var kodejurnal = "JR-";
              var kd_jurnal = kodejurnal.concat(item.id_transaksi);
              var tgljurnal = item.tgl_jurnal.substring(0, 10); //YYYY-MM-DD

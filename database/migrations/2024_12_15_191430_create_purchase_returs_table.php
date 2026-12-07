@@ -18,7 +18,8 @@ class CreatePurchaseRetursTable extends Migration
             $table->string('purchase_retur_id', 50);
             $table->string('purchase_id', 50);
             $table->date('tgl_retur');
-            $table->string('keterangan',100);       
+            $table->string('status', 20)->default('Proses'); // Proses / Selesai
+            $table->string('keterangan',100)->nullable();
             $table->string('supplier_id',50);
             $table->string('nama_perusahaan',50);
             $table->decimal('total_price', 15, 2);
