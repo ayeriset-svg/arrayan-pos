@@ -318,9 +318,13 @@ $(document).ready(function() {
 
 /*========== Toggle Sidebar width ============ */
 function toggle_sidebar() {
-    $('#sidebar-toggle-btn').toggleClass('slide-in');
     $('.sidebar').toggleClass('shrink-sidebar');
     $('.content').toggleClass('expand-content');
+    $('.header-logo').toggleClass('shrink-header-logo');
+    $('.header-menu').toggleClass('expand-header-menu');
+
+    // Tutup semua submenu yang sedang terbuka agar tidak melayang keluar saat sidebar dikecilkan
+    $('.sidebar-menu ul.children').removeAttr('style');
     
     //Resize inline dashboard charts
     $('#incomeBar canvas').css("width","100%");
@@ -347,6 +351,9 @@ $("body").not(document.getElementsByClassName('dropdown-toggle')).click(function
 /*==== Sidebar toggle navigation show and hide =====*/
 
 function toggle_menu(ele) {
+    if ($('.sidebar').hasClass('shrink-sidebar')) {
+        return;
+    }
     //close all ul with children class that are open except the one with the selected id
     $( '.children' ).not( document.getElementById(ele) ).slideUp("Normal");
     $( "#"+ele ).slideToggle("Normal");

@@ -46,6 +46,75 @@
     <![endif]-->
     <title>@yield('title') | Ar Rayyan POS</title>
     <link rel="shortcut icon" type="image/png" href="{{ asset('style/assets/img/logo_sambeljerit.png') }}" />
+    <style>
+      @media (min-width: 768px) {
+        .header-logo,
+        .sidebar {
+          flex: 0 0 230px !important;
+          max-width: 230px !important;
+          width: 230px !important;
+          transition: all 200ms ease;
+        }
+
+        .header-menu,
+        .content {
+          flex: 0 0 calc(100% - 230px) !important;
+          max-width: calc(100% - 230px) !important;
+          transition: all 200ms ease;
+        }
+
+        .header-logo .logo {
+          font-size: 1.15rem;
+          white-space: nowrap;
+        }
+
+        .sidebar-menu li a {
+          font-size: 14px;
+          padding: 11px 14px;
+        }
+
+        .header-logo.shrink-header-logo,
+        .sidebar.shrink-sidebar {
+          flex: 0 0 85px !important;
+          max-width: 85px !important;
+          min-width: 85px !important;
+          width: 85px !important;
+        }
+
+        .header-logo.shrink-header-logo .logo-text {
+          display: none;
+        }
+
+        .header-menu.expand-header-menu,
+        .content.expand-content {
+          flex: 0 0 calc(100% - 85px) !important;
+          max-width: calc(100% - 85px) !important;
+          min-width: 0 !important;
+        }
+
+        .sidebar.shrink-sidebar .sidebar-menu li a {
+          pointer-events: auto !important;
+          text-align: center;
+          padding: 12px 0;
+        }
+
+        .sidebar.shrink-sidebar .sidebar-menu li a i {
+          margin-right: 0 !important;
+        }
+
+        .sidebar.shrink-sidebar .sidebar-menu li ul {
+          left: 100% !important;
+          width: 220px !important;
+          box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .sidebar.shrink-sidebar .sidebar-menu li ul li a {
+          text-align: left;
+          padding: 10px 16px !important;
+          margin-left: 0 !important;
+        }
+      }
+    </style>
   </head>
 
   <body>
@@ -67,7 +136,7 @@
             <!--Logo-->
             <div class="col-sm-3 pl-0 text-center header-logo">
                 <div class="bg-theme mr-3 pt-3 pb-2 mb-0">
-                     <h3 class="logo"><a href="#" class="text-secondary logo"><i class="fa fa-usd"></i> Point Of Sales</a></h3>
+                     <h3 class="logo"><a href="{{ url('dashboard') }}" class="text-secondary logo"><i class="fa fa-usd"></i><span class="logo-text"> Point Of Sales</span></a></h3>
                 </div>
              </div>
              <!--Logo-->
