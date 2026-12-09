@@ -91,6 +91,45 @@
                 document.body.appendChild(frame);
             }
         </script>
+
+        @if(session('show_print_prompt'))
+        <!-- Pop-up konfirmasi cetak struk setelah submit penjualan -->
+        <div class="modal fade show" id="printPromptModal" tabindex="-1" role="dialog" style="display: block; background: rgba(0, 0, 0, 0.5);" aria-modal="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title"><i class="fa fa-check-circle mr-2"></i>Transaksi Berhasil</h5>
+                        <button type="button" class="close text-white" onclick="closePrintPrompt()" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-2">Transaksi <strong>{{ $transaction->transaction_code }}</strong> berhasil disimpan.</p>
+                        <p class="mb-2">Total: <strong>{{ rupiah($transaction->total_price) }}</strong> &nbsp;|&nbsp; Kembali: <strong>{{ rupiah($transaction->return) }}</strong></p>
+                        <p class="mb-0">Apakah Anda ingin mencetak struk sekarang?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" onclick="closePrintPrompt()">Tidak</button>
+                        <a href="{{ route('transactions.print_struck', $transaction->id) }}" class="btn btn-info">Lihat Struk</a>
+                        <button type="button" class="btn btn-success" onclick="cetakDariPrompt()">
+                            <i class="fa fa-print mr-1"></i> Ya, Cetak Struk
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            function closePrintPrompt() {
+                var modal = document.getElementById('printPromptModal');
+                if (modal) modal.style.display = 'none';
+            }
+
+            function cetakDariPrompt() {
+                closePrintPrompt();
+                notaKecil('{{ route('transactions.print_struck', ['transaction' => $transaction->id, 'print' => 1]) }}');
+            }
+        </script>
+        @endif
         
     
 @endsection

@@ -50,27 +50,44 @@
       @media (min-width: 768px) {
         .header-logo,
         .sidebar {
-          flex: 0 0 230px !important;
-          max-width: 230px !important;
-          width: 230px !important;
+          flex: 0 0 250px !important;
+          max-width: 250px !important;
+          width: 250px !important;
           transition: all 200ms ease;
         }
 
         .header-menu,
         .content {
-          flex: 0 0 calc(100% - 230px) !important;
-          max-width: calc(100% - 230px) !important;
+          flex: 0 0 calc(100% - 250px) !important;
+          max-width: calc(100% - 250px) !important;
           transition: all 200ms ease;
         }
 
         .header-logo .logo {
-          font-size: 1.15rem;
+          font-size: 1.3rem;
           white-space: nowrap;
         }
 
+        .sidebar .avatar p {
+          font-size: 1.05rem;
+        }
+
+        .sidebar .avatar span.small {
+          font-size: 0.9rem;
+        }
+
         .sidebar-menu li a {
-          font-size: 14px;
-          padding: 11px 14px;
+          font-size: 15.5px;
+          padding: 13px 24px;
+        }
+
+        .sidebar-menu li a:hover {
+          padding-left: 30px;
+        }
+
+        .sidebar-menu li ul li a {
+          font-size: 14.5px;
+          padding: 11px 18px 11px 28px;
         }
 
         .header-logo.shrink-header-logo,

@@ -4,10 +4,28 @@
 @section('title', 'Dashboard')
 
 @section('content')
+<style>
+    .dashboard-page .dashboard-subtitle {
+        font-size: 1.15rem;
+    }
+    .dashboard-page .dashboard-welcome {
+        font-size: 1.85rem;
+    }
+    .dashboard-page .button-container .media-body h4 {
+        font-size: 1.6rem;
+    }
+    .dashboard-page .button-container .media-body .bc-description {
+        font-size: 0.95rem;
+    }
+    .dashboard-page .card-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+</style>
 <!-- Content right -->
-<div class="col-sm-9 col-xs-12 content pt-3 pl-0">
-    <h5 class="mb-3"><strong>Dashboard</strong></h5>
-    <h3 class="mb-3"><strong>Selamat Datang di Aplikasi Ar-Rayyan POS!</strong></h3>
+<div class="col-sm-9 col-xs-12 content pt-3 pl-0 dashboard-page">
+    <h5 class="mb-3 dashboard-subtitle"><strong>Dashboard</strong></h5>
+    <h3 class="mb-3 dashboard-welcome"><strong>Selamat Datang di Aplikasi Ar-Rayyan POS!</strong></h3>
 
     <!-- Dashboard widget -->
     <div class="mt-1 mb-3 button-container">
@@ -151,6 +169,8 @@
     </div>
 
     <script>
+        Chart.defaults.font.size = 13.5;
+
         // Grafik Penjualan 5 Tahun Terakhir (Line Chart)
         var yearlyCtx = document.getElementById('yearlyRevenueChart').getContext('2d');
         var yearlyRevenueChart = new Chart(yearlyCtx, {

@@ -63,7 +63,8 @@
                             <div class="row mt-2">
                                 <div class="col">Total:</div>
                                 <div class="col text-right">
-                                    <input type="number" name="total" id="total" value="0" readonly class="form-control total text-right">
+                                    <input type="text" id="total_display" value="0" readonly class="form-control total text-right">
+                                    <input type="hidden" name="total" id="total" value="0">
                                 </div>
                             </div>
                     
@@ -71,7 +72,8 @@
                                 <div class="col">Diterima:</div>
                                 <div class="col text-right">
                                     <div class="input-group">
-                                        <input type="number" name="accept" id="accept" class="form-control received text-right" oninput="calculateReturn()" required>
+                                        <input type="text" inputmode="numeric" id="accept_display" class="form-control received text-right" placeholder="0" autocomplete="off" oninput="onAcceptInput(this)" required>
+                                        <input type="hidden" name="accept" id="accept" value="0">
                                         <button type="button" class="btn btn-secondary" title="Hitung Pembayaran" onclick="fillAcceptedWithTotal()">
                                             <i class="fas fa-refresh"></i>
                                         </button>
@@ -82,7 +84,8 @@
                             <div class="row my-2">
                                 <div class="col">Kembali:</div>
                                 <div class="col text-right"> 
-                                    <input type="number" name="return" id="return" value="0" readonly class="form-control return text-right">
+                                    <input type="text" id="return_display" value="0" readonly class="form-control return text-right">
+                                    <input type="hidden" name="return" id="return" value="0">
                                 </div>
                             </div>
                     
@@ -197,7 +200,7 @@
                         </div>
                     </td>
 
-                    <td class="text-center">${product.harga_produk}</td>
+                    <td class="text-center" data-price="${product.harga_produk}">${formatRibuan(product.harga_produk)}</td>
                     <td class="text-center">
                         <button type="button" class="btn btn-danger btn-sm" onclick="removeProduct(this)">Remove</button>
                     </td>
@@ -217,6 +220,21 @@
             }
         }
     
+        function formatRibuan(angka) {
+            var num = Math.round(parseFloat(angka) || 0);
+            var isNegative = num < 0;
+            var str = Math.abs(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return (isNegative ? '-' : '') + str;
+        }
+
+        function onAcceptInput(input) {
+            var digits = input.value.replace(/[^0-9]/g, '');
+            var numeric = digits === '' ? 0 : parseInt(digits, 10);
+            document.getElementById('accept').value = numeric;
+            input.value = digits === '' ? '' : formatRibuan(numeric);
+            calculateReturn();
+        }
+
         // Function to update the cart total price and the cart
         function updateCart() {
             var total = 0;
@@ -224,13 +242,15 @@
             // Iterate over all rows to calculate the total price
             var rows = document.querySelectorAll('#cart-products tr');
             rows.forEach(row => {
-                var quantity = row.querySelector('.quantity').value;
-                var price = row.querySelectorAll('td')[2].textContent;
+                var quantity = parseFloat(row.querySelector('.quantity').value) || 0;
+                var priceCell = row.querySelectorAll('td')[2];
+                var price = parseFloat(priceCell.getAttribute('data-price')) || 0;
                 total += price * quantity;
             });
     
             // Update total input
             document.getElementById('total').value = total;
+            document.getElementById('total_display').value = formatRibuan(total);
     
             // Recalculate the return amount
             calculateReturn();
@@ -241,15 +261,8 @@
             var accepted = parseFloat(document.getElementById('accept').value) || 0;
             var returnAmount = accepted - total;
             
-            // Jika 'receive' belum dimasukkan, tampilkan nilai return meskipun negatif
-            var formattedReturn = returnAmount.toFixed(2);
-
-            // Menghapus dua nol di belakang koma jika hasilnya bulat
-            if (formattedReturn.endsWith('.00')) {
-                formattedReturn = formattedReturn.slice(0, -3); // Menghapus ".00"
-            }
-
-            document.getElementById('return').value = formattedReturn;
+            document.getElementById('return').value = returnAmount;
+            document.getElementById('return_display').value = formatRibuan(returnAmount);
         }
 
     
@@ -277,6 +290,7 @@
         function fillAcceptedWithTotal() {
             var total = parseFloat(document.getElementById('total').value) || 0;
             document.getElementById('accept').value = total;
+            document.getElementById('accept_display').value = formatRibuan(total);
             
             // Memanggil kembali perhitungan kembali
             calculateReturn();

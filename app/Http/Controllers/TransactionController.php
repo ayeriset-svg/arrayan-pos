@@ -66,7 +66,8 @@ class TransactionController extends Controller
 
         return redirect()->route('transactions.show', $transaction->id)->with([
             'message' => 'Transaksi ' . $transaction->transaction_code . ' berhasil disimpan',
-            'alert-type' => 'success'
+            'alert-type' => 'success',
+            'show_print_prompt' => true,
         ]);
     }
 
@@ -112,7 +113,8 @@ class TransactionController extends Controller
         }
 
         // 2. Total dihitung di server dari harga produk (tidak memakai total kiriman form)
-        $accept = (float) ($params['accept'] ?? 0);
+        $acceptClean = str_replace('.', '', (string) ($params['accept'] ?? '0'));
+        $accept = (float) $acceptClean;
         if ($accept < $total) {
             throw new \RuntimeException('Uang diterima (' . rupiah($accept) . ') kurang dari total belanja (' . rupiah($total) . ').');
         }
