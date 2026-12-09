@@ -74,10 +74,10 @@
 
     <div class="struk" id="struk">
         <div class="center">
-            <p class="title">Toko Sembako Ar-Rayyan</p>
-            <p>Jl. Jakarta Indah No. 1,</p>
-            <p>Kota Tangerang, Banten 40257</p>
-            <p>Telp: 0838-7912-0649</p>
+            <p class="title">D3 DIGITAL ACCOUNTING</p>
+            <p>Jl. Telekomunikasi No. 1, Terusan Buah Batu,</p>
+            <p>Dayeuhkolot, Kab. Bandung, Jawa Barat 40257</p>
+            <p>Telp: 0823-1599-4380</p>
         </div>
 
         <div class="line"></div>
